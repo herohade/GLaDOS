@@ -15,7 +15,6 @@ from .config import ApiConfig
 from .log import structlog_plugin
 from .tts import configure_tts, write_glados_audio_file
 
-Voice = Literal["glados"]
 ResponseFormat = Literal["mp3", "wav", "ogg"]
 
 DEFAULT_API_CONFIG = resource_path("configs/api_config.yaml")
@@ -25,7 +24,7 @@ DEFAULT_API_CONFIG = resource_path("configs/api_config.yaml")
 class RequestData:
     input: str
     model: str = "glados"
-    voice: Voice = "glados"
+    voice: str = "glados"
     response_format: ResponseFormat = "mp3"
     speed: float = 1.0
 
@@ -43,7 +42,7 @@ def load_api_config(path: str | Path | None = None) -> ApiConfig:
     return ApiConfig.model_validate(data)
 
 
-@post("/v1/audio/speech")
+@post("/v1/audio/speech", status_code=200)
 async def create_speech(data: RequestData) -> Stream:
     """
     Generate speech audio from input text.
@@ -61,8 +60,8 @@ async def create_speech(data: RequestData) -> Stream:
     buffer.seek(0)
     return Stream(
         buffer,
+        media_type=CONTENT_TYPES[data.response_format],
         headers={
-            "content-type": CONTENT_TYPES[data.response_format],
             "content-disposition": f'attachment; filename="speech.{data.response_format}"',
         },
     )
